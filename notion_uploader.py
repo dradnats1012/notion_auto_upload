@@ -48,8 +48,11 @@ def _markdown_to_blocks(md_text: str) -> list:
     code_block_lines = []
     in_code_block = False
     code_lang = ""
+    i = 0
 
-    for line in lines:
+    while i < len(lines):
+        line = lines[i]
+
         # 코드 블록 시작/끝
         if line.strip().startswith("```"):
             if in_code_block:
@@ -61,16 +64,36 @@ def _markdown_to_blocks(md_text: str) -> list:
             else:
                 in_code_block = True
                 code_lang = line.strip().lstrip("`").strip() or "plain text"
+            i += 1
             continue
 
         if in_code_block:
             code_block_lines.append(line)
+            i += 1
             continue
 
         stripped = line.strip()
 
         # 빈 줄
         if not stripped:
+            i += 1
+            continue
+
+        # 구분선
+        if re.match(r"^[-*_]{3,}\s*$", stripped):
+            blocks.append(_divider_block())
+            i += 1
+            continue
+
+        # 테이블 감지 (| 로 시작하는 줄)
+        if stripped.startswith("|") and stripped.endswith("|"):
+            table_lines = []
+            while i < len(lines) and lines[i].strip().startswith("|") and lines[i].strip().endswith("|"):
+                table_lines.append(lines[i].strip())
+                i += 1
+            table_block = _table_block(table_lines)
+            if table_block:
+                blocks.append(table_block)
             continue
 
         # 헤딩
@@ -79,23 +102,27 @@ def _markdown_to_blocks(md_text: str) -> list:
             level = len(heading_match.group(1))
             text = heading_match.group(2)
             blocks.append(_heading_block(level, text))
+            i += 1
             continue
 
         # 불릿 리스트
         if re.match(r"^[-*]\s+", stripped):
             text = re.sub(r"^[-*]\s+", "", stripped)
             blocks.append(_bulleted_list_block(text))
+            i += 1
             continue
 
         # 번호 리스트
         if re.match(r"^\d+\.\s+", stripped):
             text = re.sub(r"^\d+\.\s+", "", stripped)
             blocks.append(_numbered_list_block(text))
+            i += 1
             continue
 
         # 일반 텍스트
         for chunk in _split_text(stripped, 1900):
             blocks.append(_paragraph_block(chunk))
+        i += 1
 
     # 닫히지 않은 코드 블록 처리
     if in_code_block and code_block_lines:
@@ -191,6 +218,53 @@ def _code_block(text: str, language: str = "plain text") -> dict:
         "code": {
             "rich_text": [{"type": "text", "text": {"content": text}}],
             "language": language,
+        },
+    }
+
+
+def _divider_block() -> dict:
+    return {
+        "object": "block",
+        "type": "divider",
+        "divider": {},
+    }
+
+
+def _table_block(table_lines: list) -> dict:
+    """마크다운 테이블을 Notion 테이블 블록으로 변환한다."""
+    rows = []
+    for line in table_lines:
+        cells = [c.strip() for c in line.strip("|").split("|")]
+        # 구분선 행(|---|---|) 스킵
+        if all(re.match(r"^[-:]+$", c) for c in cells):
+            continue
+        rows.append(cells)
+
+    if not rows:
+        return None
+
+    col_count = max(len(row) for row in rows)
+
+    table_rows = []
+    for row in rows:
+        # 열 수 맞추기
+        while len(row) < col_count:
+            row.append("")
+        table_rows.append({
+            "type": "table_row",
+            "table_row": {
+                "cells": [[{"type": "text", "text": {"content": cell}}] for cell in row[:col_count]],
+            },
+        })
+
+    return {
+        "object": "block",
+        "type": "table",
+        "table": {
+            "table_width": col_count,
+            "has_column_header": True,
+            "has_row_header": False,
+            "children": table_rows,
         },
     }
 
