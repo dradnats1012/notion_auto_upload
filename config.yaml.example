@@ -1,0 +1,10 @@
+# 감시할 폴더 경로
+watch_path: ""
+
+# 감시할 파일 확장자
+file_extensions:
+  - ".md"
+  - ".txt"
+
+# 매일 자동 실행 시각 (HH:MM 형식)
+schedule_time: "23:00"

@@ -1,0 +1,6 @@
+anthropic
+notion-client
+schedule
+pyyaml
+streamlit
+python-dotenv
