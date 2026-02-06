@@ -78,3 +78,12 @@ notion_auto_update/
 ├── requirements.txt     # 의존성
 └── .gitignore
 ```
+
+
+# 실행 화면
+
+- 실행 전
+<img width="1469" height="862" alt="image" src="https://github.com/user-attachments/assets/47115628-d939-4d1a-a28f-57282a7bd1ba" />
+
+- 실행 성공
+<img width="1467" height="870" alt="image" src="https://github.com/user-attachments/assets/545a09f8-7943-4272-bf91-ea73b0f33ddc" />
